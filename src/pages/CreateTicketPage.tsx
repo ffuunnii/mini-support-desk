@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { type Priority, type Ticket } from "@/api/types";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const ticketSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters").max(100),
@@ -28,6 +28,7 @@ type TicketFormValues = z.infer<typeof ticketSchema>;
 export default function CreateTicketPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const isSubmitted = useRef(false);
 
   const {
     register,
@@ -49,7 +50,9 @@ export default function CreateTicketPage() {
 
   useEffect(() => {
     return () => {
-      ticketDraftSignal.value = getValues(); // Save draft on unmount
+      if (!isSubmitted.current) {
+        ticketDraftSignal.value = getValues(); // Save draft on unmount
+      }
     };
   }, [getValues]);
 
@@ -57,6 +60,7 @@ export default function CreateTicketPage() {
     mutationFn: (newTicket: TicketFormValues) =>
       api.post<Ticket>("/tickets", newTicket),
     onSuccess: (response) => {
+      isSubmitted.current = true;
       queryClient.invalidateQueries({ queryKey: ["tickets"] }); // Invalidate tickets list
       showToast("Ticket created successfully!");
       ticketDraftSignal.value = { title: "", description: "", priority: 1 };
